@@ -1,3 +1,4 @@
+/* ======================== GAME ======================== */
 /* Match flow, controls (MOVE_SLOTS / ULT_KEYS), camera, HUD */
 /* ================= ZONE / ORBS ================= */
 const ZSC=BOUND/186;   // the storm scales with the city
@@ -8,7 +9,7 @@ function zonePick(){const ph=ZPH[Math.min(ZONE.pi,ZPH.length-1)];ZONE.fx=ZONE.cx
   let tx=0,tz=0;for(let k=0;k<30;k++){const a=rand(0,6.28),m=rand(0,Math.max(0,Math.min(ZONE.r,BOUND+10)-ph.r)*.8);tx=ZONE.cx+Math.cos(a)*m;tz=ZONE.cz+Math.sin(a)*m;
     if(Math.abs(tx)+ph.r*.3<BOUND&&Math.abs(tz)+ph.r*.3<BOUND&&!insideBld(tx,tz,2))break;}
   ZONE.tx=clamp(tx,-BOUND+ph.r*.3,BOUND-ph.r*.3);ZONE.tz=clamp(tz,-BOUND+ph.r*.3,BOUND-ph.r*.3);ZONE.tr=ph.r;ZONE.dps=ph.d;}
-function noStorm(){return game.rules==='arena'||game.rules==='raid'||game.rules==='patrol'||!!game.story;}
+function noStorm(){return isArena()||game.rules==='raid'||game.rules==='patrol'||!!game.story;}
 function zoneUpdate(dt){if(noStorm())return;const ph=ZPH[Math.min(ZONE.pi,ZPH.length-1)];ZONE.t+=dt;
   if(ZONE.st==='wait'){if(ZONE.t>=ph.w){ZONE.st='shrink';ZONE.t=0;if(NET.role!=='client')netEvent({k:'zone'});zoneMsg();}}
   else{const k=Math.min(1,ZONE.t/ph.s);ZONE.cx=lerp(ZONE.fx,ZONE.tx,k);ZONE.cz=lerp(ZONE.fz,ZONE.tz,k);ZONE.r=lerp(ZONE.fr,ZONE.tr,k);
@@ -40,7 +41,7 @@ const game={mode:'solo',phase:'menu',time:0,matchT:0,cine:null,slowT:0,timeScale
 let AIS=[];
 function aliveList(){return FS.filter(f=>!f.dead&&!f.evt);}
 function aliveTeams(){const s=new Set();FS.forEach(f=>{if(!f.dead&&!f.downed&&!f.evt)s.add(f.team);});FS.forEach(f=>{if(!f.dead&&f.downed&&mates(f).some(m=>!m.dead))s.add(f.team);});return s;}
-function spawnPoints(n,R){R=R||(game.rules==='arena'||game.rules==='raid'?200:1e9);const base=[];INNER.forEach(a=>INNER.forEach(b=>{if(Math.abs(a)<=R&&Math.abs(b)<=R)base.push([a,b]);}));PLAZAS.forEach(p=>{if(Math.abs(p[0])<=R&&Math.abs(p[1])<=R)base.push([p[0]+(p[0]>0?-12:12),p[1]]);});
+function spawnPoints(n,R){R=R||(isArena()||game.rules==='raid'?200:1e9);const base=[];INNER.forEach(a=>INNER.forEach(b=>{if(Math.abs(a)<=R&&Math.abs(b)<=R)base.push([a,b]);}));PLAZAS.forEach(p=>{if(Math.abs(p[0])<=R&&Math.abs(p[1])<=R)base.push([p[0]+(p[0]>0?-12:12),p[1]]);});
   base.sort(()=>Math.random()-.5);const out=[];for(let i=0;i<n;i++){const b=base[i%base.length];out.push([b[0]+rand(-4,4),b[1]+rand(-4,4)]);}return out;}
 function startMatch(roster,spawns,diff,mode,rules){
   game.story=game._storyNext||null;game._storyNext=null;
@@ -90,9 +91,9 @@ function handleElim(v,k,pl){
   if(v===ME&&k&&k!==ME&&!ally(k,v))showCard(k,'ELIMINATED BY');
   if(k===ME&&v!==ME&&!ally(k,v))addPoints(5,'KILL');
   if(v===ME&&game.rules==='patrol'){v.respT=5;announce('KNOCKED OUT','#ff4a3f');AU.scale=1;AU.ko();announceSmall('BACK ON PATROL IN 5…');}
-  else if(v===ME&&(game.rules==='arena'||(game.rules==='raid'&&!v.raidOut))){v.respT=game.rules==='raid'?6:RESPAWN_T;announce('ELIMINATED','#ff4a3f');AU.scale=1;AU.ko();announceSmall(game.rules==='raid'?'RESPAWNING IN 6…':'RESPAWNING IN 3…');}
+  else if(v===ME&&(isArena()||(game.rules==='raid'&&!v.raidOut))){v.respT=game.rules==='raid'?6:RESPAWN_T;announce('ELIMINATED','#ff4a3f');AU.scale=1;AU.ko();announceSmall(game.rules==='raid'?'RESPAWNING IN 6…':'RESPAWNING IN 3…');}
   else if(v===ME){const mt=mates(ME).find(m=>!m.dead);game.specF=mt||(k&&!k.dead?k:null);announce('ELIMINATED','#ff4a3f');AU.scale=1;AU.ko();showSpec(true);}
-  else if(game.rules==='arena')v.respT=RESPAWN_T;
+  else if(isArena())v.respT=RESPAWN_T;
   else if(game.rules==='raid')v.respT=6;
   else if(game.rules==='patrol'&&!v.patV)v.respT=5;
   else if(k===ME){announceSmall('ELIMINATED '+v.name.toUpperCase());}
@@ -106,8 +107,8 @@ function showWin(w){emitEv('win',w);
   const myWin=w&&ME&&ally(w,ME);if(myWin&&NET.role!=='off'&&!game.practice&&!game.winPaid){game.winPaid=1;addPoints(100,'WIN');}const tn=w?(game.mode==='duos'?mates(w).concat([w]).map(f=>f.name).join(' & '):w.name):'';
   announce(myWin?'VICTORY':(w?tn.toUpperCase()+' WIN':'DRAW'),myWin?'#ffd23f':'#fff');AU.scale=1;AU.bell();
   setTimeout(()=>{if(game.phase!=='over')return;
-    const nT=new Set(FS.filter(f=>!f.evt).map(f=>f.team)).size;const p=ME?(myWin?1:(ME.place||2)):0;$('rwho').textContent=myWin&&game.rules==='raid'?'RAID CLEARED':myWin?(game.rules==='arena'?(game.mode==='duos'?'DUO VICTORY':'ARENA VICTORY'):(game.mode==='duos'?'DUO VICTORY':'VICTORY ROYALE')):'MATCH OVER';
-    if(game.rules==='arena'){const L=arenaLead();$('rname').textContent=ME?`${game.mode==='duos'?'TEAM':'YOU'}: ${teamScore(ME.team)} KILLS · ${w?'WINNER '+teamScore(w.team):'TIME UP · DRAW'}`:(w?w.name:'');}
+    const nT=new Set(FS.filter(f=>!f.evt).map(f=>f.team)).size;const p=ME?(myWin?1:(ME.place||2)):0;$('rwho').textContent=myWin&&game.rules==='raid'?'RAID CLEARED':myWin?(isArena()?(game.mode==='duos'?'DUO VICTORY':isOverdrive()?'OVERDRIVE VICTORY':'ARENA VICTORY'):(game.mode==='duos'?'DUO VICTORY':'VICTORY ROYALE')):'MATCH OVER';
+    if(isArena()){const L=arenaLead();$('rname').textContent=ME?`${game.mode==='duos'?'TEAM':'YOU'}: ${teamScore(ME.team)} KILLS · ${w?'WINNER '+teamScore(w.team):'TIME UP · DRAW'}`:(w?w.name:'');}
     else $('rname').textContent=ME?'#'+p+' OF '+nT+(game.mode==='duos'?' TEAMS':''):(w?w.name:'');
     $('rname').style.color=myWin?'#ffd23f':'#fff';$('rstats').innerHTML=ME?`ELIMINATIONS: ${ME.kills} · FIGHTER: ${esc(ME.hero.name)}<br><span class="rpts">+${game.ptsEarned||0} POINTS THIS MATCH · ★ ${POINTS.toLocaleString()} TOTAL${NET.role==='off'?' · (wins earn points online)':''}</span>`:'';
     $('bAgain').textContent=NET.role==='off'?'PLAY AGAIN':(NET.role==='host'?'BACK TO LOBBY':'WAIT FOR HOST');$('bAgain').disabled=NET.role==='client';
@@ -152,7 +153,7 @@ cvs.addEventListener('mousedown',e=>{
 addEventListener('mouseup',e=>{if(e.button===0)keys.MouseL=false;if(e.button===2){keys.MouseR=false;if(game.rDrag&&game.rDrag.moved<6&&inMatch())pressed.add('MouseR');game.rDrag=null;}});
 addEventListener('mousemove',e=>{if(!inMatch()||paused||(typeof WH!=='undefined'&&WH.open))return;const locked=document.pointerLockElement===cvs;
   const drag=!locked&&(e.buttons&2)&&game.rDrag;if(drag)game.rDrag.moved+=Math.abs(e.movementX)+Math.abs(e.movementY);
-  if(locked||drag||(e.buttons&&game.plFail&&(SET.shiftLock||SET.cursorLock))){const s=SET.sens/50;camYaw-=e.movementX*.0026*s;camPitch=clamp(camPitch+e.movementY*.002*s*(SET.invertY?-1:1),-.25,1.1);lastMouseT=game.time;}});
+  if(locked||drag||(e.buttons&&game.plFail&&(SET.shiftLock||SET.cursorLock))){const s=SET.sens/50*(typeof aimSens==='function'?aimSens():1);camYaw-=e.movementX*.0026*s;camPitch=clamp(camPitch+e.movementY*.002*s*(SET.invertY?-1:1),typeof camPitchMin==='function'?camPitchMin():-.25,1.1);lastMouseT=game.time;}});
 document.addEventListener('pointerlockchange',()=>{$('xh').style.display=document.pointerLockElement===cvs?'block':'none';if(!document.pointerLockElement&&inMatch()&&!paused&&game.phase!=='over'&&game.plTried&&!game.plFail){/* user pressed Esc */}});
 document.addEventListener('pointerlockerror',()=>{game.plFail=true;});
 addEventListener('contextmenu',e=>e.preventDefault());
@@ -182,15 +183,17 @@ function buildSlots(){const el=$('slots');if(!el)return;if(!ME){el.innerHTML='';
   el.innerHTML=MOVE_SLOTS.map((s,i)=>`<div class="slot ${s.kind}" data-k="${s.kind}"><b>${i+1}</b>${typeof padGlyph==='function'?padGlyph(['m1','m2','m3','m4'][i],'pgw'):''}<span>${esc(slotName(ME.hero,s.kind))}</span><i></i></div>`).join('');}
 function updateSlots(F){const el=$('slots');if(!el||!el.children.length)return;for(const d of el.children){const k=d.dataset.k,sp=k==='sp'||k==='spB',xi=k==='x1'?0:1,xc=(F.xcd||[0,0])[xi];
   const ready=!(F.eraseT>0)&&(sp?F.specCD<=0:xc<=0);d.classList.toggle('ready',ready);d.classList.toggle('busy',F.state==='special'&&(sp?!F.xmOn:F.xmOn&&F.xmA===xMoves(F.hero)[xi]));
-  d.querySelector('i').style.width=(sp?(F.specCD>0?100-F.specCD/((F.hero.specCD||2.2))*100:100):(xc>0?100-xc/XM_CD[xi]*100:100))+'%';}}
+  d.querySelector('i').style.width=Math.max(0,sp?(F.specCD>0?100-F.specCD/((F.hero.specCD||2.2))*100:100):(xc>0?100-xc/Math.max(XM_CD[xi],F.xcdMax&&F.xcdMax[xi]||0)*100:100))+'%';}}
 function playerIntent(dt){if(!ME)return;const I=ME.intent,k=keys;
   if(k.ArrowLeft){camYaw+=2.4*dt;lastMouseT=game.time;}if(k.ArrowRight){camYaw-=2.4*dt;lastMouseT=game.time;}
-  if(k.ArrowUp)camPitch=clamp(camPitch-1.2*dt,-.25,1.1);if(k.ArrowDown)camPitch=clamp(camPitch+1.2*dt,-.25,1.1);
+  {const pm=typeof camPitchMin==='function'?camPitchMin():-.25;if(k.ArrowUp)camPitch=clamp(camPitch-1.2*dt,pm,1.1);if(k.ArrowDown)camPitch=clamp(camPitch+1.2*dt,pm,1.1);}
   const fx=Math.sin(camYaw),fz=Math.cos(camYaw);const mz=(k.KeyW?1:0)-(k.KeyS?1:0),mx=(k.KeyD?1:0)-(k.KeyA?1:0);
   I.wx=fx*mz-fz*mx;I.wz=fz*mz+fx*mx;const l=Math.hypot(I.wx,I.wz);if(l>1){I.wx/=l;I.wz/=l;}
   I.aim=camYaw;I.block=!!(k.KeyF||k.KeyL);I.revive=!!k.KeyR;I.sprint=!!(k.ShiftLeft||k.ShiftRight);
-  I.light=pressed.has('KeyJ')||pressed.has('MouseL');I.heavy=pressed.has('KeyK')||pressed.has('MouseR');
-  I.jump=pressed.has('Space');I.dash=pressed.has('ShiftLeft')||pressed.has('ShiftRight');I.hH=!!(k.KeyK||k.MouseR);
+  // right click aims with the over-the-shoulder camera (aimcam.js); K is the heavy attack there
+  const _shc=typeof shoulderCam==='function'&&shoulderCam();
+  I.light=pressed.has('KeyJ')||pressed.has('MouseL');I.heavy=pressed.has('KeyK')||(pressed.has('MouseR')&&!_shc);
+  I.jump=pressed.has('Space');I.dash=pressed.has('ShiftLeft')||pressed.has('ShiftRight');I.hH=!!(k.KeyK||(k.MouseR&&!_shc));
   I.special=I.spB=I.ult=I.ultB=I.x1=I.x2=false;I.hS=I.hU=false;
   for(const s of MOVE_SLOTS){const ks=s.keys;if(ks.some(x=>pressed.has(x)))I[s.act]=true;if(s.hold==='S'&&ks.some(x=>k[x]))I.hS=true;}
   if(ULT_KEYS.some(x=>pressed.has(x)))I.ult=true;if(ULT_KEYS.some(x=>k[x]))I.hU=true;
@@ -209,15 +212,17 @@ function updateCamera(dt){
     else if(F){
       if(F===ME){const idle=game.time-lastMouseT>1.1;
         if(ME.tgt&&!ME.tgt.dead&&ME.hardLock){const ty=Math.atan2(ME.tgt.pos.x-ME.pos.x,ME.tgt.pos.z-ME.pos.z);camYaw=angLerp(camYaw,ty,Math.min(1,(idle?5:2.5)*dt));}
-        else if(idle&&!SET.shiftLock&&Math.hypot(ME.vel.x,ME.vel.z)>6){camYaw=angLerp(camYaw,Math.atan2(ME.vel.x,ME.vel.z),Math.min(1,1.2*dt));}}
+        else if(idle&&!SET.shiftLock&&!(typeof shoulderCam==='function'&&shoulderCam())&&Math.hypot(ME.vel.x,ME.vel.z)>6){camYaw=angLerp(camYaw,Math.atan2(ME.vel.x,ME.vel.z),Math.min(1,1.2*dt));}}
       else{camYaw=angLerp(camYaw,F.face,Math.min(1,1.5*dt));}
+      // over-the-shoulder camera (aimcam.js) unless Settings > CAMERA VIEW is CLASSIC
+      if(!(typeof camShoulder==='function'&&camShoulder(F,dt))){
       const dist=(F.sprinting?7.6:6.6),cp=Math.cos(camPitch),sp=Math.sin(camPitch);
       const hx=F.pos.x,hy=F.pos.y+1.75,hz=F.pos.z;
       camT.set(hx-Math.sin(camYaw)*cp*dist,hy+sp*dist,hz-Math.cos(camYaw)*cp*dist);
       if(typeof camClampY==='function')camClampY(F,camT);else if(camT.y<.4)camT.y=.4;
       const head=TMP2.set(hx,hy,hz);const k=rayBld(head,camT,16);if(k<1)camT.lerpVectors(head,camT,Math.max(.12,k*.92));
       lookT.set(hx+Math.sin(camYaw)*2.2,hy-.2,hz+Math.cos(camYaw)*2.2);
-      if(F.hardLock&&F.tgt&&!F.tgt.dead){lookT.lerp(TMP.set(F.tgt.pos.x,F.tgt.pos.y+1.2,F.tgt.pos.z),.25);}
+      if(F.hardLock&&F.tgt&&!F.tgt.dead){lookT.lerp(TMP.set(F.tgt.pos.x,F.tgt.pos.y+1.2,F.tgt.pos.z),.25);}}
     }
   }
   if(!isFinite(camT.x+camT.y+camT.z))camT.set(60,40,60);if(!isFinite(lookT.x+lookT.y+lookT.z))lookT.set(0,1,0);
@@ -225,7 +230,7 @@ function updateCamera(dt){
   const k=1-Math.exp(-(game.cine?9:16)*dt);camera.position.lerp(camT,k);camLook.lerp(lookT,1-Math.exp(-18*dt));
   camera.lookAt(camLook);
   if(shakeAmt>0){camera.position.x+=rand(-1,1)*shakeAmt*.3;camera.position.y+=rand(-1,1)*shakeAmt*.3;camera.rotation.z+=rand(-1,1)*shakeAmt*.02;shakeAmt=Math.max(0,shakeAmt-dt*2.8);}
-  const fov=game.cine?46:(ME&&ME.sprinting?68:(ME&&ME.state==='dash'?70:60));if(Math.abs(camera.fov-fov)>.05){camera.fov=lerp(camera.fov,fov,Math.min(1,dt*6));camera.updateProjectionMatrix();}
+  let fov=game.cine?46:(ME&&ME.sprinting?68:(ME&&ME.state==='dash'?70:60));if(!game.cine&&typeof aimFov==='function')fov=aimFov(fov);if(Math.abs(camera.fov-fov)>.05){camera.fov=lerp(camera.fov,fov,Math.min(1,dt*6));camera.updateProjectionMatrix();}
 }
 
 /* ================= HUD ================= */
@@ -250,10 +255,10 @@ function updateHUD(dt){
   const T=F&&!F.dead?F.tgt:null;
   if(T&&!T.dead&&T.pos.distanceTo(F.pos)<32){$('tgt').style.display='block';$('tgN').innerHTML=`<span style="color:${T.hero.css}">${T.hero.name}</span> · ${esc(T.name)}`;$('tgH').style.width=Math.max(0,T.hp)+'%';}
   else $('tgt').style.display='none';
-  if(game.story){const SS=game.story.S;$('alive').textContent=SS&&SS.hud?SS.hud():FS.filter(f=>f.team===1&&!f.dead).length+' ENEMIES LEFT';$('zoneT')&&($('zoneT').textContent='');}else if(game.rules==='arena')arenaHUD(F);else if(game.rules==='raid'&&typeof raidHUD==='function')raidHUD(F);else if(game.rules==='patrol'&&typeof patHUD==='function')patHUD(F);else{$('alive').textContent=(game.mode==='duos'?aliveTeams().size+' TEAMS':aliveList().length+' ALIVE')+(F?' · '+F.kills+' KO':'');
+  if(game.story){const SS=game.story.S;$('alive').textContent=SS&&SS.hud?SS.hud():FS.filter(f=>f.team===1&&!f.dead).length+' ENEMIES LEFT';$('zoneT')&&($('zoneT').textContent='');}else if(isArena())arenaHUD(F);else if(game.rules==='raid'&&typeof raidHUD==='function')raidHUD(F);else if(game.rules==='patrol'&&typeof patHUD==='function')patHUD(F);else{$('alive').textContent=(game.mode==='duos'?aliveTeams().size+' TEAMS':aliveList().length+' ALIVE')+(F?' · '+F.kills+' KO':'');
   $('zinfo').textContent=game.phase==='countdown'?'DROPPING IN…':zoneLabel();}updateMarks();
   if(comboT>0){comboT-=dt;if(comboT<=0)$('combo').style.opacity=0;}
-  if(F&&F.dead&&game.phase!=='over'&&game.rules!=='arena'&&game.rules!=='raid'&&game.rules!=='patrol'&&!game.story){const s=specTarget();$('specT').textContent=`ELIMINATED · #${F.place} — SPECTATING ${s?s.name.toUpperCase():''}`;}
+  if(F&&F.dead&&game.phase!=='over'&&!isArena()&&game.rules!=='raid'&&game.rules!=='patrol'&&!game.story){const s=specTarget();$('specT').textContent=`ELIMINATED · #${F.place} — SPECTATING ${s?s.name.toUpperCase():''}`;}
   hudT-=dt;if(hudT>0)return;hudT=.08;
   // minimap: a window of the city around you (the city is too big to show whole), plus marks (station, incidents) that stick to the edge
   const C=F&&!F.dead?F:specTarget(),VIEW=300,K=MM/VIEW,ox=(C?C.pos.x:0)-VIEW/2,oz=(C?C.pos.z:0)-VIEW/2,P=x=>(x-ox)*K,Q=z=>(z-oz)*K;
@@ -283,3 +288,43 @@ function updateMarks(){
 }
 function teamSpawns(roster){const teams=[...new Set(roster.map(r=>r.team))];const pts=spawnPoints(teams.length);
   return roster.map(r=>{const p=pts[teams.indexOf(r.team)];const k=roster.filter(x=>x.team===r.team).indexOf(r);return [p[0]+(k?2.2:-1.1),p[1]+(k?1.2:0)];});}
+;
+
+/* ======================== RULES ======================== */
+/* Game mode rules */
+/* ================= ARENA MODE (no storm, respawns) + POINTS =================
+   Arena: nobody is out for good. Knocked-out fighters respawn after 3 s far from enemies;
+   the first player (or duo) to 25 kills wins, and an 8-minute timer crowns the leader if nobody gets there.
+   Points: +5 per kill (online and vs bots), +100 for winning an online match. Saved on this device. */
+const ARENA_KILLS=25,ARENA_TIME=480,RESPAWN_T=3;
+game.rules=normRules(store.get('surge.rules'));
+let POINTS=Math.max(0,+(store.get('surge.points')||0)||0);
+function isArena(){return game.rules==='arena'||game.rules==='overdrive';}
+function isOverdrive(){return game.rules==='overdrive';}
+function renderPoints(){const t='★ '+POINTS.toLocaleString();if($('ptsTitle'))$('ptsTitle').textContent=t+' POINTS';if($('ptsHud'))$('ptsHud').textContent=t;}
+function addPoints(n,why){if(game.practice||!n)return;POINTS+=n;store.set('surge.points',String(POINTS));game.ptsEarned=(game.ptsEarned||0)+n;renderPoints();
+  const e=document.createElement('div');e.className='ptpop';e.textContent='+'+n+' '+why;$('me').appendChild(e);setTimeout(()=>e.remove(),1700);AU.scale=1;AU.tone('triangle',880,1320,.18,.08);AU.tone('triangle',1320,1760,.2,.06,.08);}
+function teamScore(t){return FS.filter(f=>f.team===t).reduce((a,f)=>a+(f.kills||0),0);}
+function arenaLead(){const teams=[...new Set(FS.map(f=>f.team))];let best=null,bs=-1,tie=false;teams.forEach(t=>{const s=teamScore(t);if(s>bs){bs=s;best=t;tie=false;}else if(s===bs)tie=true;});return {team:tie?null:best,score:Math.max(0,bs)};}
+function arenaTop(team){return FS.filter(f=>f.team===team).sort((a,b)=>b.kills-a.kills)[0]||null;}
+function spawnFar(f){let best=null,bd=-1;for(let k=0;k<16;k++){const p=randomOpenPoint(0,0,BOUND-8);let d=1e9;for(const o of FS){if(o===f||o.dead||ally(o,f))continue;d=Math.min(d,Math.hypot(o.pos.x-p.x,o.pos.z-p.z));}
+  if(d>bd){bd=d;best=p;}}return best||{x:0,z:0};}
+function respawnFighter(f,x,z){if(!f)return;const k=f.kills,pl=f.place,mt=f.meter;f.reset(x,z,rand(0,6.28));f.kills=k;f.place=pl;f.meter=mt;f.invuln=2;f.respT=0;
+  const c=f.chest(new V3());ring(c,f.hero.color,3,.45,false,2.6);ring(TMP.set(x,.2,z).clone(),f.hero.accent,4,.5,true,2.2);burst(ADD,c,40,{colors:[f.hero.color,f.hero.accent,0xffffff],speed:6,up:3,life:.6,size:.32,bright:2.4});
+  if(f===ME){announceSmall('RESPAWNED');showSpec(false);camYaw=f.face;}}
+function arenaTick(dt){if(!isArena()||game.phase!=='fight'||game.practice)return;
+  if(NET.role==='client'){for(const f of FS)if(f.dead)f.respT=Math.max(0,(f.respT!=null?f.respT:RESPAWN_T)-dt);return;}
+  for(const f of FS){if(!f.dead)continue;if(f.respT==null)f.respT=RESPAWN_T;f.respT-=dt;if(f.respT<=0){const p=spawnFar(f);respawnFighter(f,p.x,p.z);netEvent({k:'resp',v:f.id,x:Math.round(p.x*10)/10,z:Math.round(p.z*10)/10});}}
+  if(game.matchT>=ARENA_TIME){const L=arenaLead();endMatch(L.team!=null?arenaTop(L.team):null);}}
+/* eliminations: arena counts kills and schedules a respawn instead of ending anyone's match */
+const _onElimBR=game.onElim;
+game.onElim=function(v,k){if(NET.role==='client')return;if(!isArena())return _onElimBR(v,k);
+  if(k&&!ally(k,v))k.kills++;v.respT=RESPAWN_T;netEvent({k:'elim',v:v.id,a:k?k.id:-1,pl:0});handleElim(v,k,0);
+  if(k&&!ally(k,v)&&teamScore(k.team)>=ARENA_KILLS&&game.phase==='fight')endMatch(arenaTop(k.team));};
+function arenaHUD(F){const L=arenaLead(),left=Math.max(0,ARENA_TIME-game.matchT),m=Math.floor(left/60),s=Math.floor(left%60);
+  const mine=F?teamScore(F.team):0;$('alive').textContent=`${game.mode==='duos'?'TEAM':'YOU'} ${mine} · LEAD ${L.score} / ${ARENA_KILLS}`;
+  $('zinfo').textContent=game.phase==='countdown'?'DROPPING IN…':(F&&F.dead?`RESPAWNING IN ${Math.max(1,Math.ceil(F.respT!=null?F.respT:RESPAWN_T))}`:`${isOverdrive()?'OVERDRIVE':'ARENA'} · ${m}:${String(s).padStart(2,'0')} LEFT`);}
+function rulesChips(id,cur,on){const el=$(id);if(!el)return;el.innerHTML='';[['br','BATTLE ROYALE'],['arena','ARENA · RESPAWNS'],['overdrive','OVERDRIVE · NO COOLDOWNS'],['raid','BOSS RAID · CO-OP'],['patrol','PATROL · FREE ROAM']].forEach(([k,n])=>{const b=document.createElement('div');b.className='chip'+(cur===k?' sel':'');b.textContent=n;
+  b.title=k==='overdrive'?'Arena rules with every cooldown switched off: specials, extra moves, dashes and ultimates are always ready. First to 25 kills.':k==='patrol'?'Roam the whole city as a hero. Villain attacks break out at random spots: get there, stop them, save the people.':k==='arena'?'No storm. Respawn after 3 s. First to 25 kills wins.':k==='raid'?'Everyone teams up against one giant boss. 6 shared lives.':'Shrinking storm. Last one standing wins.';b.onclick=()=>{AU.ui();on(k);};el.appendChild(b);});}
+renderPoints();
+;

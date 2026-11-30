@@ -57,7 +57,7 @@ class Fighter{
     if(this.vowT>0){this.vowT=Math.max(0,this.vowT-dt);if(Math.random()<.6)burst(ADD,TMP2.set(this.pos.x+rand(-.4,.4),this.pos.y+rand(.1,1.8),this.pos.z+rand(-.4,.4)),1,{colors:[0xff3030,0xff8080],speed:.5,up:2,life:.5,size:.3,size1:0,bright:2});}
     if(this.markT>0){this.markT-=dt;if(this.markT<=0)this.marks=0;if(this.marks>0&&Math.random()<.35*this.marks){const a=game.time*4+Math.random()*6;burst(ADD,TMP2.set(this.pos.x+Math.cos(a)*.6,this.pos.y+1+Math.sin(a*1.3)*.5,this.pos.z+Math.sin(a)*.6),1,{colors:[0x5aff8a,0xd8ffe0],speed:.3,life:.5,size:.25,size1:0,bright:2});}}
     if(this.armorT>0){this.armorT=Math.max(0,this.armorT-dt);if(Math.random()<.3)burst(ADD,this.chest(TMP2),1,{colors:[0xffc08a,0xff6a2a],speed:1,life:.3,size:.2,bright:2,rad:.5});}
-    if(this.decayT>0){this.decayT-=dt;if(game.phase==='fight'&&NET.role!=='client')this.hp=Math.max(1,this.hp-this.decay*1.1*dt);
+    if(this.decayT>0){this.decayT-=dt;if(game.phase==='fight'&&NET.role!=='client')this.hp=Math.max(1,this.hp-this.decay*.8*dt);
       if(Math.random()<.25*this.decay)burst(SMK,TMP2.set(this.pos.x+rand(-.3,.3),this.pos.y+rand(.3,1.7),this.pos.z+rand(-.3,.3)),1,{colors:[0x8a8290,0x5a5560],speed:.6,up:.8,life:.9,size:.18,size1:.05,grav:2});
       if(this.decayT<=0)this.decay=0;}
     if(this.burnT>0){this.burnT-=dt;if(game.phase==='fight'&&NET.role!=='client')this.hp=Math.max(1,this.hp-this.burnD*dt);

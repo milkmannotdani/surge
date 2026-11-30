@@ -36,6 +36,7 @@ function patSites(){if(PAT.sites)return PAT.sites;const L=[];const nm=(x,z)=>PAT
     L.push({x:m.x,y:m.H1,z:m.z+7.5,r:3,name:'SKY MALL '+nm(m.x,m.z)+' · FOOD COURT',w:2,rects:m.walk.filter(q=>q[4]===m.H1)});});
   L.push({x:UG.cx,y:UG.plat,z:41.5,r:4,name:'CENTRAL STATION · PLATFORM 1',w:2,rects:[[UG.hx0+4,UG.hx1-4,UG.hz0+1,UG.pS-1.2,UG.plat]]});
   L.push({x:UG.cx-10,y:UG.plat,z:54.5,r:4,name:'CENTRAL STATION · PLATFORM 2',w:1,rects:[[UG.hx0+4,UG.hx1-4,UG.pN+1.2,UG.hz1-1,UG.plat]]});
+  if(typeof CLUB_INFO!=='undefined')CLUB_INFO.forEach(c=>L.push({x:c.x-6,y:0,z:c.z-4,r:4,name:'NEON SIREN CLUB',w:2,rects:c.walk}));
   return PAT.sites=L;}
 function patPoint(S){if(S.rects){for(let k=0;k<30;k++){const r=pick(S.rects),x=rand(r[0],r[1]),z=rand(r[2],r[3]);if(Math.hypot(x-S.x,z-S.z)>14&&k<20)continue;if(!insideBld(x,z,.6,r[4]+.5))return {x,y:r[4],z};}return {x:S.x,y:S.y,z:S.z};}
   const p=randomOpenPoint(S.x,S.z,S.r);return {x:p.x,y:0,z:p.z};}
@@ -58,7 +59,7 @@ function patBegin(e){const S=patSites(),site=S[e.si];if(!site)return;PAT.level=e
   announce('🚨 VILLAIN ATTACK!','#ff3a3a');announceSmall(`${site.name} — ${vs.length} VILLAIN${vs.length>1?'S':''} · ${d} m`);feed(`<b style="--c:#ff4a5a">VILLAIN ATTACK</b> at ${esc(site.name)}`);
   AU.scale=1;AU.sting&&AU.sting(true);[660,880,660,880].forEach((f,i)=>AU.tone('square',f,f,.16,.05,i*.2));}
 function patEnd(ok,net){const I=PAT.inc;if(!I)return;PAT.inc=null;if(!net&&NET.role!=='client')netEvent({k:'pat',s:ok?'clear':'fail'});
-  if(ok){PAT.cleared++;const safe=I.civ.filter(n=>n.mode!=='down'&&n.mode!=='gone').length;announce('INCIDENT CLEARED','#5aff8a');
+  if(ok){PAT.cleared++;const safe=I.civ.filter(n=>n.mode!=='down'&&n.mode!=='dead'&&n.mode!=='gone').length,lost=I.civ.filter(n=>n.mode==='dead').length;if(lost)setTimeout(()=>announceSmall(`☠ ${lost} CIVILIAN${lost>1?'S':''} LOST`),900);announce('INCIDENT CLEARED','#5aff8a');
     if(ME&&!ME.patV){addPoints(20+10*PAT.level,'INCIDENT CLEARED');if(safe)addPoints(2*safe,'CIVILIANS SAFE');if(typeof progAddXP==='function')progAddXP(mySel,60+20*PAT.level,'PATROL');}
     if(PAT.cleared>PAT.best){PAT.best=PAT.cleared;store.set('surge.patBest',String(PAT.best));}
     PAT.level++;AU.scale=1;AU.bell&&AU.bell();}
@@ -85,7 +86,7 @@ function patHUD(F){$('alive').textContent=`${patRank()} · ${PAT.cleared} CLEARE
   else $('zinfo').textContent=I?`🚨 ${I.site.name}`:`ON PATROL · LEVEL ${PAT.level}`;
   if(!ME)return;
   if(I){const left=Math.max(0,I.t),m=Math.floor(left/60),s=Math.floor(left%60),alive=I.vs.filter(f=>!f.dead&&!f.dormant).length,d=Math.round(Math.hypot(ME.pos.x-I.site.x,ME.pos.z-I.site.z));
-    const danger=I.civ.filter(n=>n.danger&&game.time<n.danger.t&&n.mode!=='down'&&n.mode!=='gone').length,down=I.civ.filter(n=>n.mode==='down').length;
-    setObj(`<b>🚨 VILLAIN ATTACK · ${esc(I.site.name)}</b> · ${alive}/${I.vs.length} VILLAINS LEFT<br><span>${m}:${String(s).padStart(2,'0')} LEFT · ${d} m · ${danger} IN DANGER${down?` · ${down} HURT (HOLD R TO CARRY)`:''}</span>`);
+    const danger=I.civ.filter(n=>n.danger&&game.time<n.danger.t&&n.mode!=='down'&&n.mode!=='dead'&&n.mode!=='gone').length,down=I.civ.filter(n=>n.mode==='down').length,dead=I.civ.filter(n=>n.mode==='dead').length;
+    setObj(`<b>🚨 VILLAIN ATTACK · ${esc(I.site.name)}</b> · ${alive}/${I.vs.length} VILLAINS LEFT<br><span>${m}:${String(s).padStart(2,'0')} LEFT · ${d} m · ${danger} IN DANGER${down?` · ${down} HURT (HOLD R TO CARRY)`:''}${dead?` · ☠ ${dead} KILLED`:''}</span>`);
     setArrow(d>8?{x:I.site.x,z:I.site.z}:null);}
   else{setObj(`<b>ON PATROL</b> · ${patRank()} · LEVEL ${PAT.level}<br><span>${PAT.cleared} incidents cleared · ${PAT.failed} got away · listening for trouble…</span>`);setArrow(null);}}

@@ -41,6 +41,8 @@ const SKINS_H={cinder:[['Blue Flame',0x0e1a3a,0x2a6aff,0x9ad0ff,0x4fd2ff],['Magm
   crimson:[['School Uniform',0x0a0a1a,0x2a3a6a,0xd81a3a,0xffd23f],['Vampire',0x06000a,0x1a0010,0xff2a4a,0xff8a9a]],sawback:[['Reptile Gold',0x14100a,0x6a5a2a,0xffd23f,0xfff2b0],['Rusted',0x1a0a06,0x5a2a1a,0xa86a3a,0xffb070]],
   resect:[['Plague White',0xe8e8ee,0x8a8a96,0x2a2a32,0xff3a4a],['Eight Bullets',0x0a0a0c,0x2a0a0e,0xffd23f,0xffe08a]],cushion:[['Slim Mode',0x0a1a2a,0x2a4a8a,0xffd23f,0xffffff],['Gold Medal',0x1a1406,0xd8a820,0xffffff,0xfff2b0]],
   chimera:[['Bog Rot',0x2a3a1a,0x1a2410,0x8ab02a,0xd8f05a],['Charnel',0x1a0a0a,0x0a0505,0xc41a2a,0xe8dcc0]],
+  hollow:[['Bone White',0xe8e4dc,0x9a968e,0x3a3a42,0xff3a5a],['Ember Husk',0x2a1208,0x140804,0x5a2a14,0xff8a2a]],
+  hemlock:[['Winter Stalker',0xd8d8d0,0x8a8a84,0x5a6a7a,0x9ad8ff],['Blood Moon',0x2a0a0a,0x140606,0x8a1a1a,0xff4a3a]],
   heir:[['Alt Costume',0xe8f0e8,0x1a2a20,0x2aff6a,0xd8ffe0],['Dark Hero',0x1a1a1a,0x0a0a0a,0x2aff6a,0x8aff9a]],
   torrent:[['Overcast',0x8a8a92,0x2a2a32,0xd8e4f0,0xffffff],['Red Output',0x2a0a0a,0x140a0a,0xff3a2a,0xffb08a]],
   zanshin:[['White Release',0xe8e8f0,0x8a8a92,0x3ad8ff,0xb0f0ff],['Ember Coat',0x3a0a0a,0x1a0a0a,0xffa21a,0xffd88a]],
@@ -139,7 +141,7 @@ function updatePets(dt){for(const f of FS){const p=f.pet;if(!p)continue;f.petT+=
     if(an.trail&&Math.random()<.5)burst(ADD,p.position,1,{colors:[an.trail,0xffffff],speed:.3,life:.4,size:.12,size1:0,bright:2});
     if(an.float&&Math.random()<.2)burst(ADD,p.position,1,{colors:[0xffb86a,0x3affd8],speed:.2,life:.5,size:.08,size1:0,bright:2});}}
 /* ---- arena tweaks: regen + keep Surge ---- */
-function arenaRegen(dt){if(game.rules!=='arena'||game.phase!=='fight'||NET.role==='client'||game.practice)return;for(const f of FS){if(f.dead||f.hp>=100)continue;if(game.time-f.lastHitT>4){f.hp=Math.min(100,f.hp+(game.time-f.lastHitT>7?12:6)*dt);if(f===ME&&Math.random()<.15)burst(ADD,f.chest(TMP2),1,{colors:[0x3dff8a,0xffffff],speed:.5,up:1.5,life:.5,size:.2,size1:0,bright:2});}}}
+function arenaRegen(dt){if(!isArena()||game.phase!=='fight'||NET.role==='client'||game.practice)return;for(const f of FS){if(f.dead||f.hp>=100)continue;if(game.time-f.lastHitT>4){f.hp=Math.min(100,f.hp+(game.time-f.lastHitT>7?12:6)*dt);if(f===ME&&Math.random()<.15)burst(ADD,f.chest(TMP2),1,{colors:[0x3dff8a,0xffffff],speed:.5,up:1.5,life:.5,size:.2,size1:0,bright:2});}}}
 /* ================= the shop screen ================= */
 const SH={tab:'cards',hero:0,sel:null,open:false,raf:0,obj:null,home:null};
 function shopPrice(cat,id,hid){if(cat==='emotes')return EMOTES[id].p;if(cat==='poses')return VPOSES[id].p;if(cat==='cards')return CARDS[id].p;if(cat==='tags')return TAGS[id].p;if(cat==='pets')return PETS[id].p;const s=skinList(hid).find(x=>x[0]===id);return s?s[2]:0;}

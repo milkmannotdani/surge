@@ -3,9 +3,13 @@
      (short / long / ponytail / bun / cap), jackets, skirts or trousers, shoes, and something to carry (backpack,
      shoulder bag, briefcase, phone, shopping bags). They walk with a proper gait, stop to check their phones or browse,
      flee from fights, cower with their hands over their heads, stumble when hit and lie down when knocked out.
-   - VILLAINS can attack them. Villain bots go after people when no hero is near; any villain's punches, specials and
-     ultimates hurt the people in reach, and impacts / craters hurt anyone close (villains earn CHAOS points).
-     Someone being attacked shouts HELP! and stays "in danger" for a few seconds.
+   - They only run from VILLAINS (heroes walking or fighting nearby don't scare them).
+   - VILLAINS can attack and KILL them. Villain bots go after people when no hero is near; any villain's punches,
+     specials and ultimates hurt the people in reach, and impacts / craters hurt anyone close (villains earn CHAOS points).
+     Someone being attacked shouts HELP! and stays "in danger" for a few seconds. Knocked down = badly hurt (a hero can
+     still carry them out); a villain who hits someone who's down, or overkills them with a heavy blow, kills them:
+     blood pool, and heavy blows can tear an arm or leg off. The dead can't be rescued. Heroes' stray heavy hits can
+     knock people down, never kill them.
    - HEROES save them: land a hit on (or KO) the villain who is attacking someone and everyone that villain was
      terrorising is SAVED (+8 points each, +4 more for a KO). Hold R next to someone who's been knocked out to carry
      them to safety (+5). Heroes who hurt people themselves still lose points.
@@ -70,8 +74,9 @@ function npcMake(kind,o){const P=npcBuild(kind);const n=Object.assign(P,{kind,x:
 // around you always have people on them
 function npcRelocate(n){const c=camera.position;for(let k=0;k<12;k++){const ax=Math.random()<.5?'x':'z',near=INNER.filter(a=>Math.abs(a-(ax==='x'?c.z:c.x))<110);if(!near.length)return;
     const a=pick(near),sd=Math.random()<.5?-1:1,along=clamp((ax==='x'?c.x:c.z)+rand(-110,110),-BOUND+8,BOUND-8),x=ax==='x'?along:a+sd*7.6,z=ax==='x'?a+sd*7.6:along;
-    if(Math.hypot(x-c.x,z-c.z)<45||insideBld(x,z,.6)||ugStair(x,z))continue;Object.assign(n,{x,z,y:0,ax,base:ax==='x'?z:x,mode:'walk',hp:40,danger:null,kx:0,kz:0,wait:0});n.g.position.set(x,0,z);return;}}
-function npcClear(){NPC.forEach(n=>{scene.remove(n.g);n.g.traverse(o=>{if(o.isMesh)o.geometry.dispose();});});NPC.length=0;}
+    if(Math.hypot(x-c.x,z-c.z)<45||insideBld(x,z,.6)||ugStair(x,z))continue;Object.assign(n,{x,z,y:0,ax,base:ax==='x'?z:x,mode:'walk',hp:40,danger:null,kx:0,kz:0,wait:0,spurtT:0,stump:null});
+    [n.aL,n.aR,n.lL,n.lR].forEach(p=>p.visible=true);n.g.rotation.set(0,0,0);n.g.position.set(x,0,z);return;}}
+function npcClear(){NPC.forEach(n=>{scene.remove(n.g);n.g.traverse(o=>{if(o.isMesh)o.geometry.dispose();});});NPC.length=0;if(typeof NPC_LIMBS!=='undefined'){NPC_LIMBS.forEach(L=>scene.remove(L.m));NPC_LIMBS.length=0;}}
 function npcSpawn(){npcClear();if(game.story||(typeof PR!=='undefined'&&PR.on)||SET.crowds===false)return;
   let n=0;for(let k=0;k<260&&n<26;k++){const a=INNER[Math.floor(Math.random()*INNER.length)],sd=Math.random()<.5?-1:1,along=rand(-BOUND+10,BOUND-10),ax=Math.random()<.5?'x':'z';
     const x=ax==='x'?along:a+sd*7.6,z=ax==='x'?a+sd*7.6:along;if(insideBld(x,z,.6)||ugStair(x,z))continue;npcMake('walker',{x,z,ax,base:ax==='x'?z:x});n++;}
@@ -88,11 +93,11 @@ function npcFree(n,x,z){if(Math.abs(x)>BOUND-2||Math.abs(z)>BOUND-2)return false
 function npcStep(n,dx,dz){const nx=n.x+dx,nz=n.z+dz;if(npcFree(n,nx,nz)){n.x=nx;n.z=nz;return true;}
   if(npcFree(n,n.x+dx,n.z)){n.x+=dx;return true;}if(npcFree(n,n.x,n.z+dz)){n.z+=dz;return true;}return false;}
 function npcPickTarget(n){const r=pick(n.area);n.tx=rand(r[0],r[1]);n.tz=rand(r[2],r[3]);}
-function npcThreat(n){let thr=null,td=1e9;for(const f of FS){if(f.dead||f.dormant)continue;const dy=Math.abs(f.pos.y-n.y);if(dy>3)continue;const d=Math.hypot(f.pos.x-n.x,f.pos.z-n.z);
+function npcThreat(n){let thr=null,td=1e9;for(const f of FS){if(f.dead||f.dormant||!isVil(f))continue;const dy=Math.abs(f.pos.y-n.y);if(dy>3)continue;const d=Math.hypot(f.pos.x-n.x,f.pos.z-n.z);
     const fight=f.state==='attack'||f.state==='special'||f.state==='ult'||f.state==='fly';const r=fight?12:5.5;if(d<r&&d<td){td=d;thr=f;}}return thr?{f:thr,d:td}:null;}
 function npcMove(n,dt){const t=game.time;
   if(n.kx||n.kz){npcStep(n,n.kx*dt,n.kz*dt);n.kx*=Math.max(0,1-6*dt);n.kz*=Math.max(0,1-6*dt);if(Math.abs(n.kx)+Math.abs(n.kz)<.05)n.kx=n.kz=0;}
-  if(n.mode==='down'||n.mode==='gone')return 0;
+  if(n.mode==='down'||n.mode==='dead'||n.mode==='gone')return 0;
   const dng=n.danger&&t<n.danger.t&&!n.danger.by.dead?n.danger:null;if(!dng)n.danger=null;
   const thr=npcThreat(n);
   if(n.mode==='saved'){n.modeT-=dt;if(n.modeT<=0){n.mode='flee';n.modeT=4;}}
@@ -119,7 +124,12 @@ function npcPose(n,dt,sp){const g=n.g,t=game.time;
   if(n.mode==='gone'){g.visible=false;return;}
   if(n.lift>0){n.lift+=dt;g.position.set(n.x,n.y+n.lift*n.lift*9,n.z);g.rotation.y+=n.lift*8;if(n.lift>1.3){n.mode='gone';g.visible=false;n.lift=0;}return;}
   if(n.mode==='down'){n.downA=Math.min(1,(n.downA||0)+dt*3);g.rotation.x=-n.downA*Math.PI/2;g.position.set(n.x,y+.14*n.downA,n.z);
-    n.aL.rotation.set(-2.6*n.downA,0,-.4);n.aR.rotation.set(-2.2*n.downA,0,.5);n.lL.rotation.set(.15,0,-.1);n.lR.rotation.set(-.1,0,.12);return;}
+    // badly hurt: still moving a little
+    const w=Math.sin(t*2.2+n.ph)*.12;n.aL.rotation.set(-2.6*n.downA+w,0,-.4);n.aR.rotation.set(-2.2*n.downA,0,.5+w*.5);n.lL.rotation.set(.15+w*.4,0,-.1);n.lR.rotation.set(-.1,0,.12);return;}
+  if(n.mode==='dead'){const k=Math.min(1,(game.time-n.deadT)*3.2),e=1-Math.pow(1-k,3);g.rotation.x=-e*Math.PI/2*(n.back?-1:1);g.rotation.z=n.roll*e;g.position.set(n.x,y+.12*e,n.z);
+    // limp: a couple of twitches, then still
+    const tw=game.time-n.deadT<1.6?Math.sin(t*31+n.ph)*.18*(1.6-(game.time-n.deadT)):0;
+    n.aL.rotation.set(-2.9*e+tw,0,-.9*e);n.aR.rotation.set(-.4*e,0,1.2*e-tw);n.lL.rotation.set(.35*e+tw*.6,0,-.25*e);n.lR.rotation.set(-.2*e,0,.3*e);return;}
   n.downA=0;
   if(n.mode==='cower'){const s=Math.sin(t*20)*.04;g.position.set(n.x,y-.34,n.z);g.rotation.x=.42;n.lL.rotation.set(-1.5,0,-.15);n.lR.rotation.set(-1.25,0,.15);
     n.aL.rotation.set(-2.5+s,0,.75);n.aR.rotation.set(-2.5-s,0,-.75);return;}
@@ -136,25 +146,54 @@ function npcPose(n,dt,sp){const g=n.g,t=game.time;
 /* ---------- getting hurt (villains), getting saved (heroes) ---------- */
 function npcBubble(n,mat){if(n.bub&&n.bub.material===mat)return;if(n.bub){n.g.remove(n.bub);n.bub=null;}if(!mat)return;const s=new THREE.Sprite(mat);s.scale.set(mat===NPC_THX?1.7:1.4,.7,1);s.position.y=2.35;n.g.add(s);n.bub=s;}
 let npcWarnT=0;
-function npcHurt(n,src,dmg,dir){if(n.mode==='down'||n.mode==='gone'||n.lift>0)return;n.hp-=dmg;n.flinch=.35;if(dir){n.kx=dir.x*4;n.kz=dir.z*4;}
-  const vil=isVil(src);if(vil){n.danger={by:src,t:game.time+6};n.mode=Math.random()<.55?'cower':'flee';n.modeT=2.5;n.from=src;
+function npcHurt(n,src,dmg,dir,heavy){if(n.mode==='dead'||n.mode==='gone'||n.lift>0)return;const vil=isVil(src);
+  // someone who's down: a villain finishes them, anyone else leaves them be
+  if(n.mode==='down'){if(vil){n.dhits=(n.dhits||0)+(heavy||dmg>=24?2:1);if(n.dhits>=2)npcKill(n,src,dir,heavy||dmg>=20);else{n.flinch=.35;if(src&&src.isBot)src.npcPause=game.time+rand(.8,1.6);}}return;}
+  n.hp-=dmg;n.flinch=.35;if(dir){n.kx=dir.x*4;n.kz=dir.z*4;}if(vil){n.danger={by:src,t:game.time+6};n.mode=Math.random()<.55?'cower':'flee';n.modeT=2.5;n.from=src;
     if(meHero()&&!ME.dead&&game.time>npcWarnT&&Math.hypot(ME.pos.x-n.x,ME.pos.z-n.z)<45){npcWarnT=game.time+8;announceSmall('⚠ A VILLAIN IS ATTACKING CIVILIANS — STOP THEM!');}}
   const c=new V3(n.x,n.y+1.2,n.z);if(nearCam(c,70)){burst(ADD,c,8,{colors:[0xffffff,0xffd23f],speed:3,up:2,life:.3,size:.18,size1:0,bright:2});AU.scale=sndAt(c)*.6;AU.tone('triangle',520,300,.12,.07);AU.scale=1;}
-  if(n.hp<=0){n.hp=0;n.mode='down';n.danger=null;npcBubble(n,null);dust(new V3(n.x,n.y,n.z),6,.6);}
+  if(n.hp<=0){if(vil&&(n.hp<=-22||(heavy&&Math.random()<.45))){npcKill(n,src,dir,heavy);return;}
+    else{n.hp=0;n.mode='down';n.downT=game.time;n.dhits=0;n.danger=null;if(vil&&src&&src.isBot)src.npcPause=game.time+rand(1.2,2.2);npcBubble(n,null);dust(new V3(n.x,n.y,n.z),6,.6);if(vil&&typeof bloodDecal==='function'&&goreOn())bloodDecal(n.x,n.z,n.y,rand(.35,.55),true);}}
   if(src===ME&&ME){if(isVil(ME))addPoints(n.mode==='down'?3:1,'CHAOS');
     else{const lose=Math.min(POINTS,3);if(lose){POINTS-=lose;store.set('surge.points',String(POINTS));renderPoints();}announceSmall('CIVILIAN HURT! −3 POINTS — HEROES PROTECT PEOPLE');}}}
-function npcArea(p,r,src,dmg){for(const n of NPC){if(n.mode==='down'||n.mode==='gone')continue;const d=Math.hypot(n.x-p.x,n.z-p.z);if(d<r&&Math.abs(n.y-(p.y!=null?p.y:n.y))<2.2)npcHurt(n,src,dmg,new V3(n.x-p.x,0,n.z-p.z).normalize());}}
-function npcSave(n,why){n.mode='saved';n.modeT=2.2;n.danger=null;n.from=why;npcBubble(n,NPC_THX);n.thxT=game.time+2.4;emitEv('civSaved',n);
+function npcArea(p,r,src,dmg,heavy){for(const n of NPC){if(n.mode==='dead'||n.mode==='gone')continue;const d=Math.hypot(n.x-p.x,n.z-p.z);if(d<r&&Math.abs(n.y-(p.y!=null?p.y:n.y))<2.2)npcHurt(n,src,dmg,new V3(n.x-p.x,0,n.z-p.z).normalize(),heavy);}}
+/* ---------- killed ---------- */
+const NPC_LIMBS=[];let npcDeadWarnT=0;
+function npcKill(n,by,dir,heavy){if(n.mode==='dead')return;n.mode='dead';n.hp=-1;n.danger=null;n.deadT=game.time;n.prog=0;n.back=Math.random()<.4;n.roll=rand(-.35,.35);npcBubble(n,null);
+  n.kx=n.kz=0;if(dir){n.kx=dir.x*5;n.kz=dir.z*5;}
+  const c=new V3(n.x,n.y+1.1,n.z),near=nearCam(c,80),gore=typeof goreOn==='function'&&goreOn();
+  if(near){if(gore&&typeof bloodBurst==='function'){bloodBurst(c,heavy?60:34,heavy?9:6);}AU.scale=sndAt(c)*.7;AU.tone('sawtooth',300,120,.18,.06);AU.scale=1;}
+  if(gore&&typeof bloodDecal==='function')setTimeout(()=>{if(n.mode==='dead')bloodDecal(n.x,n.z,n.y,rand(1,1.5),true);},350);
+  if(gore&&(heavy?Math.random()<.7:Math.random()<.25))npcTearLimb(n,dir);
+  emitEv('civKilled',n,by);
+  if(by===ME&&ME&&isVil(ME))addPoints(5,'CHAOS');
+  if(meHero()&&ME&&!ME.dead&&game.time>npcDeadWarnT&&Math.hypot(ME.pos.x-n.x,ME.pos.z-n.z)<60){npcDeadWarnT=game.time+6;announceSmall('☠ A CIVILIAN WAS KILLED');}}
+// heavy blows can tear an arm or leg off: the limb flies, the stump bleeds
+function npcTearLimb(n,dir){const L=[n.aL,n.aR,n.lL,n.lR].filter(p=>p.visible);if(!L.length)return;const p=pick(L);
+  n.g.updateMatrixWorld(true);const wp=p.getWorldPosition(new V3()),wq=p.getWorldQuaternion(new THREE.Quaternion()),ws=p.getWorldScale(new V3());
+  const m=p.children[0].clone();m.position.copy(wp);m.quaternion.copy(wq);m.scale.copy(ws);m.castShadow=true;scene.add(m);p.visible=false;
+  const d=dir&&dir.lengthSq()>.01?dir.clone():new V3(rand(-1,1),0,rand(-1,1)).normalize();
+  NPC_LIMBS.push({m,v:new V3(d.x*rand(4,8)+rand(-1,1),rand(4,7),d.z*rand(4,8)+rand(-1,1)),w:new V3(rand(-10,10),rand(-10,10),rand(-10,10)),t:0,rest:false});
+  if(NPC_LIMBS.length>24){const o=NPC_LIMBS.shift();scene.remove(o.m);}
+  n.stump=p;n.spurtT=game.time+1.8;if(typeof bloodBurst==='function')bloodBurst(wp,40,8);}
+function npcLimbsTick(dt){for(let i=NPC_LIMBS.length-1;i>=0;i--){const L=NPC_LIMBS[i];L.t+=dt;if(L.t>30){scene.remove(L.m);NPC_LIMBS.splice(i,1);continue;}if(L.rest)continue;
+    L.v.y-=20*dt;L.m.position.addScaledVector(L.v,dt);L.m.rotation.x+=L.w.x*dt;L.m.rotation.y+=L.w.y*dt;L.m.rotation.z+=L.w.z*dt;
+    if(insideBld(L.m.position.x,L.m.position.z,0,L.m.position.y)){L.m.position.x-=L.v.x*dt;L.m.position.z-=L.v.z*dt;L.v.x*=-.3;L.v.z*=-.3;}
+    if(Math.random()<.5&&nearCam(L.m.position,60))burst(SMK,L.m.position,1,{colors:[0x7a0010,0x9a0a18],speed:.4,life:.5,size:.08,size1:.04,grav:12});
+    const g=floorAt(L.m.position.x,L.m.position.z,L.m.position.y+.4)+.06;if(L.m.position.y<g){L.m.position.y=g;if(L.v.y<-3){L.v.y*=-.3;L.v.x*=.5;L.v.z*=.5;L.w.multiplyScalar(.5);if(typeof bloodDecal==='function')bloodDecal(L.m.position.x,L.m.position.z,g-.06,rand(.25,.4),false);}
+      else{L.rest=true;L.m.rotation.x=Math.PI/2*(Math.random()<.5?1:-1);L.m.rotation.z=0;}}}}
+function npcSave(n,why){if(n.mode==='dead'||n.mode==='gone')return;n.mode='saved';n.modeT=2.2;n.danger=null;n.from=why;npcBubble(n,NPC_THX);n.thxT=game.time+2.4;emitEv('civSaved',n);
   const c=new V3(n.x,n.y+1,n.z);ring(new V3(n.x,n.y+.15,n.z),0x5aff8a,2.4,.45,true,2.2);burst(ADD,c,18,{colors:[0x5aff8a,0xffffff],speed:3,up:4,life:.6,size:.25,size1:0,bright:2});}
-function npcSavedBy(vil,bonus){if(!meHero())return;let k=0;for(const n of NPC){if(n.danger&&n.danger.by===vil&&game.time<n.danger.t&&n.mode!=='down'&&n.mode!=='gone'&&Math.hypot(n.x-vil.pos.x,n.z-vil.pos.z)<16){npcSave(n,vil);k++;}}
+function npcSavedBy(vil,bonus){if(!meHero())return;let k=0;for(const n of NPC){if(n.danger&&n.danger.by===vil&&game.time<n.danger.t&&n.mode!=='down'&&n.mode!=='dead'&&n.mode!=='gone'&&Math.hypot(n.x-vil.pos.x,n.z-vil.pos.z)<16){npcSave(n,vil);k++;}}
   if(k){addPoints((8+bonus)*k,'SAVED');announceSmall(k>1?`🦸 ${k} CIVILIANS SAVED! +${(8+bonus)*k}`:`🦸 CIVILIAN SAVED! +${8+bonus}`);AU.scale=1;AU.bell&&AU.bell();}}
 // every new attack swing / special / ult opens a short window where it can hit people in reach (villains only)
 const _npcSet=Fighter.prototype.set;Fighter.prototype.set=function(s){const r=_npcSet.apply(this,arguments);if(s==='attack'||s==='special'||s==='ult')this._npcA={t:game.time,k:s,hit:new Set()};return r;};
 function npcStrikes(){for(const f of FS){const A=f._npcA;if(!A||f.dead||!isVil(f))continue;const t=game.time-A.t;if(t>.9){f._npcA=null;continue;}
   const melee=A.k==='attack',rng=melee?2.2:A.k==='special'?4.2:6,w0=melee?.06:.12,w1=melee?.32:.8;if(t<w0||t>w1)continue;const fx=Math.sin(f.face),fz=Math.cos(f.face);
-  for(const n of NPC){if(n.mode==='down'||n.mode==='gone'||A.hit.has(n))continue;const dx=n.x-f.pos.x,dz=n.z-f.pos.z,d=Math.hypot(dx,dz);if(d>rng||Math.abs(n.y-f.pos.y)>1.8)continue;
-    if(melee&&dx*fx+dz*fz<d*.25)continue;A.hit.add(n);npcHurt(n,f,melee?14:24,new V3(dx,0,dz).normalize());}}}
-onEv('hit',(att,def,dmg,o)=>{const heroHit=att&&!isVil(att);if(NPC.length&&o&&o.pt&&(!heroHit||o.heavy))npcArea(o.pt,o.heavy?3:1.8,att,10);
+  const heavy=A.k!=='attack'||!!(f.move&&f.move.heavy),dmg=A.k==='ult'?60:A.k==='special'?24:heavy?20:14;
+  for(const n of NPC){if(n.mode==='dead'||n.mode==='gone'||A.hit.has(n))continue;const dx=n.x-f.pos.x,dz=n.z-f.pos.z,d=Math.hypot(dx,dz);if(d>rng||Math.abs(n.y-f.pos.y)>1.8)continue;
+    if(melee&&dx*fx+dz*fz<d*.25)continue;A.hit.add(n);npcHurt(n,f,dmg,new V3(dx,0,dz).normalize(),heavy);if(n.mode==='dead'&&f.isBot)f.npcPause=game.time+rand(2,3.5);}}}
+onEv('hit',(att,def,dmg,o)=>{const heroHit=att&&!isVil(att);if(NPC.length&&o&&o.pt&&(!heroHit||o.heavy))npcArea(o.pt,o.heavy?3:1.8,att,10,!!o.heavy&&!heroHit);
   if(att===ME&&meHero()&&isVil(def))npcSavedBy(def,0);});
 onEv('kill',(def,att)=>{if(att===ME&&isVil(def))npcSavedBy(def,4);});
 const _npcCrater=crater;crater=function(x,z,s,y){_npcCrater.apply(this,arguments);if(NPC.length)npcArea({x,z,y:y!=null?y:null},s*1.6,null,18);};
@@ -162,10 +201,11 @@ const _npcCrater=crater;crater=function(x,z,s,y){_npcCrater.apply(this,arguments
 const _npcThink=AI.prototype.think;AI.prototype.think=function(dt){_npcThink.call(this,dt);const f=this.f;
   if(f.dead||f.hold||f.downed||!NPC.length||!isVil(f)||!inMatch())return;
   if(nearestEnemy(f,13)){f.npcV=null;return;}
-  if(f.npcV&&(f.npcV.mode==='down'||f.npcV.mode==='gone'||game.time>f.npcVT))f.npcV=null;
-  if(!f.npcV&&Math.random()<dt*.35){let b=null,bd=26;for(const n of NPC){if(n.mode==='down'||n.mode==='gone'||Math.abs(n.y-f.pos.y)>1.5)continue;const d=Math.hypot(n.x-f.pos.x,n.z-f.pos.z);if(d<bd){bd=d;b=n;}}if(b){f.npcV=b;f.npcVT=game.time+14;}}
+  if(f.npcPause&&game.time<f.npcPause){f.intent.wx=f.intent.wz=0;f.intent.light=f.intent.heavy=false;return;}
+  if(f.npcV&&(f.npcV.mode==='dead'||f.npcV.mode==='gone'||game.time>f.npcVT))f.npcV=null;
+  if(!f.npcV&&Math.random()<dt*.35){let b=null,bd=26;for(const n of NPC){if(n.mode==='dead'||n.mode==='gone'||n.lift>0||Math.abs(n.y-f.pos.y)>1.5)continue;const d=Math.hypot(n.x-f.pos.x,n.z-f.pos.z);if(d<bd){bd=d;b=n;}}if(b){f.npcV=b;f.npcVT=game.time+14;}}
   const n=f.npcV;if(!n)return;const d=this.goTo(n.x,n.z);f.intent.sprint=d>5;n.danger={by:f,t:game.time+4};
-  if(d<1.8){f.intent.wx=f.intent.wz=0;f.face=Math.atan2(n.x-f.pos.x,n.z-f.pos.z);if(Math.random()<dt*2.5)f.intent.light=true;else if(Math.random()<dt*.5)f.intent.heavy=true;}};
+  if(d<1.8){f.intent.wx=f.intent.wz=0;f.face=Math.atan2(n.x-f.pos.x,n.z-f.pos.z);if(Math.random()<dt*1.4)f.intent.light=true;else if(Math.random()<dt*.35)f.intent.heavy=true;}};
 
 /* ---------- carry knocked-out people to safety (hold R) ---------- */
 let npcNear=null;function npcBusy(){return !!npcNear;}
@@ -179,11 +219,12 @@ function npcRescueTick(dt){npcNear=null;if(!ME||ME.dead||!meHero()||(typeof CIVS
   else{b.prog=Math.max(0,b.prog-dt*2);npcUI(b,0);}}
 
 /* ---------- per frame ---------- */
-onEv('frame',dt=>{if(!NPC.length)return;if(!inMatch()){return;}
+onEv('frame',dt=>{if(NPC_LIMBS.length)npcLimbsTick(dt);if(!NPC.length)return;if(!inMatch()){return;}
   npcStrikes();npcRescueTick(dt);
   for(const n of NPC){if(n.mode==='gone'){n.g.visible=false;continue;}const near=nearCam(n.g.position,88);
-    if(!near&&n.lift<=0){n.g.visible=false;if(n.danger&&game.time>n.danger.t)n.danger=null;if(n.kind==='walker'&&n.mode!=='down'&&!n.danger&&Math.random()<.03&&!nearCam(n.g.position,130))npcRelocate(n);continue;}n.g.visible=true;
-    const sp=n.lift>0?0:npcMove(n,dt);if(n.kind!=='walker'&&n.mode!=='down')n.y=floorAt(n.x,n.z,n.y+.6);
+    if(!near&&n.lift<=0){n.g.visible=false;if(n.danger&&game.time>n.danger.t)n.danger=null;if(n.kind==='walker'&&(n.mode!=='down'||game.time-(n.downT||0)>60)&&(n.mode!=='dead'||game.time-n.deadT>40)&&!n.danger&&Math.random()<.03&&!nearCam(n.g.position,130))npcRelocate(n);continue;}n.g.visible=true;
+    if(n.spurtT&&game.time<n.spurtT&&n.stump&&Math.random()<.8){const sp=n.stump.getWorldPosition(TMP2);burst(SMK,sp,2,{colors:[0x9a0a18,0x7a0010],speed:2.4,up:1.5,life:.5,size:.07,size1:.04,grav:14});}
+    const sp=n.lift>0?0:npcMove(n,dt);if(n.kind!=='walker'&&n.mode!=='down'&&n.mode!=='dead')n.y=floorAt(n.x,n.z,n.y+.6);
     npcPose(n,dt,sp);
-    const help=n.danger&&game.time<n.danger.t&&n.mode!=='down'&&n.mode!=='saved';npcBubble(n,help?NPC_HELP:n.mode==='saved'||(n.thxT&&game.time<n.thxT)?NPC_THX:null);
+    const help=n.danger&&game.time<n.danger.t&&n.mode!=='down'&&n.mode!=='dead'&&n.mode!=='saved';npcBubble(n,help?NPC_HELP:n.mode==='saved'||(n.thxT&&game.time<n.thxT)?NPC_THX:null);
     if(n.bub)n.bub.position.y=2.35+Math.sin(game.time*4+n.ph)*.06;}});

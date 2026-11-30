@@ -124,7 +124,7 @@ function applySnap(m){
     const [id,x,y,z2,vx,vy,vz,face,si,stT,mi,pi,hp,me,dead,wx,wz,aim,fl,pr,tg,bl,soI,soT,dc,ki,pl,frT,arT,dn,bld,rv,fdT,vwT,mk,bu,bd,sl,sv,ua,uo,pa,bk]=a;f.brk=bk||0;f.burnT=Math.abs(bu||0);f.burnB=(bu||0)<0;f.burnD=bd||0;f.slowT=sl||0;f.parryT=pa||0;f.fieldT=fdT||0;f.vowT=vwT||0;f.marks=mk||0;if(mk)f.markT=Math.max(f.markT,.3);f.armorT=arT||0;f.downed=!!dn&&!dead;f.bleed=bld||0;f.revT=rv||0;const hs=STATES[si];const isMe=f===ME;
     f.hp=hp;f.meter=me;f.bladeT=bl;f.stolen=soI>=0?SPKN[soI]:null;f.stolenT=soT;f.decay=dc;if(dc>0)f.decayT=Math.max(f.decayT,.3);f.kills=ki;f.place=pl;f.framedT=frT;
     if(dead&&!f.dead){f.dead=true;f.rig.frame.visible=false;}
-    else if(!dead&&f.dead&&(game.rules==='arena'||game.rules==='raid')){respawnFighter(f,x,z2);}
+    else if(!dead&&f.dead&&(isArena()||game.rules==='raid')){respawnFighter(f,x,z2);}
     if(!isMe){const I=f.intent;I.wx=wx;I.wz=wz;I.aim=aim;I.block=!!(fl&1);I.sprint=!!(fl&2);I.revive=!!(fl&8);I.hH=!!(fl&16);I.hS=!!(fl&32);I.hU=!!(fl&64);
       if(hs==='special'&&sv>0&&f.specVar!==SVAR[sv]){f.specVar=SVAR[sv];f.spPend=false;}if(hs==='ult'){f.ultAlt=!!ua;f.ultPow=uo?1.3:1;}f.netPress|=pr;f.tgt=tg>=0?byId(tg):null;}
     if(hs!==f.state){if(isMe?(INVOL.indexOf(hs)>=0||(INVOL.indexOf(f.state)>=0&&f.stateT>.3)):(f.stateT>.1||INVOL.indexOf(hs)>=0))adopt(f,hs,stT,mi,pi);}

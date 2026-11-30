@@ -6,7 +6,7 @@
    - The underground is real: floorAt() gets the station floor from ugBase, the street slab is a ceiling, attacks don't
      reach through it, the camera stays under it, and bots walk the stairs (and mall escalators) to reach you.
    Also here: sloped-floor snapping + moving escalators for every RAMP (mall.js). */
-const UG={z:48,hx0:-68,hx1:20,hz0:37.5,hz1:58.5,bed:-7.1,plat:-6,ceil:-.6,tz0:44.5,tz1:51.5,tceil:-.8,end:BOUND-2,
+const UG={xc0:12,xc1:17,z:48,hx0:-68,hx1:20,hz0:37.5,hz1:58.5,bed:-7.1,plat:-6,ceil:-.6,tz0:44.5,tz1:51.5,tceil:-.8,end:BOUND-2,
   st:{x0:-28.5,x1:-19.5,z0:28.5,z1:37.5},pS:46.1,pN:49.9,cx:-24};
 function ugInHall(x,z){return x>UG.hx0&&x<UG.hx1&&z>UG.hz0&&z<UG.hz1;}
 function ugIn(x,z){return ugInHall(x,z)||(z>UG.tz0&&z<UG.tz1&&Math.abs(x)<UG.end+1);}
@@ -41,6 +41,9 @@ const ST_SIGNS=(()=>{const [c,g]=cv(1024,512);g.fillStyle='#000';g.fillRect(0,0,
   board(256,256,256,128,'#1aa89a',(x,y)=>{g.textAlign='center';g.fillStyle='#ffffff';g.font=`900 80px ${F}`;g.fillText('2',x+128,y+92);});
   // 8: entrance sign
   board(512,256,512,128,'#1aa89a',(x,y)=>{g.textAlign='center';g.fillStyle='#ffffff';g.font=`900 56px ${F}`;g.fillText('地下鉄 SURGE LINE',x+256,y+72);g.font=`700 22px ${F}`;g.fillText('CENTRAL STATION · BULLET SERVICE',x+256,y+106);});
+  // 10: crossing warning
+  board(768,384,256,128,'#f2c230',(x,y)=>{g.fillStyle='#14161a';for(let i=-2;i<12;i++){g.beginPath();g.moveTo(x+4+i*24,y+4);g.lineTo(x+16+i*24,y+4);g.lineTo(x+4+i*24,y+16);g.lineTo(x-8+i*24,y+16);g.fill();g.beginPath();g.moveTo(x+4+i*24,y+112);g.lineTo(x+16+i*24,y+112);g.lineTo(x+4+i*24,y+124);g.lineTo(x-8+i*24,y+124);g.fill();}
+    g.fillStyle='#f2c230';g.fillRect(x,y,4,128);g.fillRect(x+252,y,4,128);g.fillStyle='#14161a';g.textAlign='center';g.font=`900 34px ${F}`;g.fillText('⚠ TRACK CROSSING',x+128,y+58,236);g.font=`700 22px ${F}`;g.fillText('PLATFORM 1 ⇄ 2 · LOOK BOTH WAYS',x+128,y+92,240);});
   // 9: train livery text
   board(0,384,512,128,'#000000',(x,y)=>{g.textAlign='center';g.fillStyle='#1aa89a';g.font=`900 60px ${F}`;g.fillText('SURGE LINE',x+256,y+82);});
   return tex(c);})();
@@ -56,6 +59,7 @@ const stYellow=(()=>{const [c,g]=cv(32,32);g.fillStyle='#e8c030';g.fillRect(0,0,
 [stTileMat,stFloorMat,stCeilMat,stConcMat,stBedMat,stYellow].forEach(m=>m.envMapIntensity=.2);
 const stSignMat=new THREE.MeshBasicMaterial({map:ST_SIGNS});stSignMat.color.setScalar(1.2);stSignMat.userData.noShadow=true;
 const stLight=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xf4fbff,emissiveIntensity:2.4});stLight.userData.noShadow=true;
+const stWarn=new THREE.MeshStandardMaterial({color:0x401010,emissive:0xff2a1a,emissiveIntensity:.15});stWarn.userData.noShadow=true;
 
 /* ---------- build the station, stairs, tunnel ---------- */
 (function buildStation(){const U=UG,Y0=U.bed,P=U.plat,CL=U.ceil,coll=(x0,x1,z0,z1,y0,h,top)=>BLD.push({x0,x1,z0,z1,y0,h,top:!!top});
@@ -65,10 +69,27 @@ const stLight=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xf4fbff,e
   B(stTileMat,U.hx0,U.hx1,U.hz0-.3,U.hz0,Y0,CL,-4);coll(U.hx0,U.st.x0,U.hz0-.3,U.hz0,-8,-.05);coll(U.st.x1,U.hx1,U.hz0-.3,U.hz0,-8,-.05);
   B(stTileMat,U.hx0,U.hx1,U.hz1,U.hz1+.3,Y0,CL,-4,'wall');
   [[U.hx0-.3,U.hx0],[U.hx1,U.hx1+.3]].forEach(([a,b])=>{B(stTileMat,a,b,U.hz0,U.tz0,Y0,CL,-4,'wall');B(stTileMat,a,b,U.tz1,U.hz1,Y0,CL,-4,'wall');B(stConcMat,a,b,U.tz0,U.tz1,U.tceil,CL,-4);});
-  B(stFloorMat,U.hx0,U.hx1,U.hz0,U.pS,Y0,P,-3,'top');B(stFloorMat,U.hx0,U.hx1,U.pN,U.hz1,Y0,P,-3,'top');
-  B(stYellow,U.hx0,U.hx1,U.pS-.75,U.pS-.35,P,P+.01,-.4);B(stYellow,U.hx0,U.hx1,U.pN+.35,U.pN+.75,P,P+.01,-.4);
-  B(stLight,U.hx0,U.hx1,U.pS-.1,U.pS-.02,P-.02,P+.004);B(stLight,U.hx0,U.hx1,U.pN+.02,U.pN+.1,P-.02,P+.004);
+  const XC0=U.xc0,XC1=U.xc1;
+  B(stFloorMat,U.hx0,XC0,U.hz0,U.pS,Y0,P,-3,'top');B(stFloorMat,U.hx0,XC0,U.pN,U.hz1,Y0,P,-3,'top');
+  B(stYellow,U.hx0,XC0-.4,U.pS-.75,U.pS-.35,P,P+.01,-.4);B(stYellow,U.hx0,XC0-.4,U.pN+.35,U.pN+.75,P,P+.01,-.4);
+  B(stLight,U.hx0,XC0,U.pS-.1,U.pS-.02,P-.02,P+.004);B(stLight,U.hx0,XC0,U.pN+.02,U.pN+.1,P-.02,P+.004);
   B(stBedMat,U.hx0,U.hx1,U.pS,U.pN,Y0-.3,Y0,-4);
+  // east end: both platforms slope down to a level crossing over the tracks, so you can get from one side to the other
+  // without jumping (the trains still come through here: look both ways)
+  B(stFloorMat,XC1,U.hx1,U.hz0,U.pS,Y0-.3,Y0,-3);B(stFloorMat,XC1,U.hx1,U.pN,U.hz1,Y0-.3,Y0,-3);
+  for(let x=XC1+.25;x<U.hx1-.2;x+=.7)B(stYellow,x,x+.35,U.pS+.1,U.pN-.1,Y0,Y0+.015,-.4);
+  {const dy=P-Y0,an=Math.atan2(dy,XC1-XC0),L=Math.hypot(dy,XC1-XC0);
+    [[U.hz0,U.pS,U.pS-.15,U.pS],[U.pN,U.hz1,U.pN,U.pN+.15]].forEach(([z0,z1,e0,e1])=>{
+      // the ramp is a wedge (closed sides, nothing to see under it)
+      const g=new THREE.BoxGeometry(XC1-XC0,dy,z1-z0);boxUVW(g,3);const pa=g.attributes.position;for(let i=0;i<pa.count;i++)if(pa.getX(i)>0&&pa.getY(i)>0)pa.setY(i,-dy/2+.001);
+      g.computeVertexNormals();g.translate((XC0+XC1)/2,(P+Y0)/2,(z0+z1)/2);mGeo(stFloorMat,g);
+      const st=new THREE.BoxGeometry(L,.014,.3);st.rotateZ(-an);st.translate((XC0+XC1)/2,(P+Y0)/2+.008,(e0+e1)/2+(e0<U.z?-.12:.12));mGeo(stYellow,st);
+      RAMPS.push({x0:XC0,x1:XC1+.05,z0,z1,ax:'x',a0:XC0,a1:XC1,y0:P,y1:Y0});
+      // the ramp's edge over the tracks is a wall from below until it's low enough to step onto
+      for(let k=0;k<10;k++){const xa=XC0+k*.5,top=P-(k+1)*.5*dy/(XC1-XC0);coll(xa,xa+.5,e0,e1,Y0-.3,top,true);}});}
+  // crossing: warning signs + lamps that flash when a train is coming
+  [[U.hz0+.02,0],[U.hz1-.02,Math.PI]].forEach(([z,r])=>{mBox(blackMat,2.3,1.2,.06,(XC1+U.hx1)/2,-3.9,z+(r?-.03:.03));mQuad(stSignMat,2.2,1.1,(XC1+U.hx1)/2,-3.9,z+(r?-.07:.07),r,stUV(768,384,256,128));
+    [-1.45,1.45].forEach(o=>{mBox(blackMat,.36,.36,.12,(XC1+U.hx1)/2+o,-3.9,z+(r?-.06:.06));mBox(stWarn,.24,.24,.06,(XC1+U.hx1)/2+o,-3.9,z+(r?-.13:.13));});});
   // tunnel: concrete tube both ways out of the hall to the depots
   [[-U.end,U.hx0-.3],[U.hx1+.3,U.end]].forEach(([a,b])=>{B(stConcMat,a,b,U.tz0-.3,U.tz1+.3,U.tceil,-.05,-4,'wall');B(stConcMat,a,b,U.tz0-.3,U.tz0,Y0,U.tceil,-4,'wall');B(stConcMat,a,b,U.tz1,U.tz1+.3,Y0,U.tceil,-4,'wall');
     B(stBedMat,a,b,U.tz0,U.tz1,Y0-.3,Y0,-4);for(let x=a+6;x<b;x+=12){[U.tz0+.08,U.tz1-.08].forEach(z=>mBox(stLight,.5,.12,.06,x,-3.2,z));mBox(pipeMat,6,.1,.1,x,-2.3,U.tz0+.1);}});
@@ -93,7 +114,7 @@ const stLight=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xf4fbff,e
   const S=U.st,n=34,run=(S.z1-S.z0)/n,rise=-P/n;for(let i=0;i<n;i++){const y=-(i+1)*rise;mBox(stFloorMat,S.x1-S.x0,rise+.02,run+.02,(S.x0+S.x1)/2,y+rise/2,S.z0+(i+.5)*run);mBox(stYellow,S.x1-S.x0,.012,.06,(S.x0+S.x1)/2,y+rise+.006,S.z0+i*run+.03);}
   [[S.x0-.3,S.x0],[S.x1,S.x1+.3]].forEach(([a,b])=>{B(stTileMat,a,b,S.z0,S.z1,Y0,-.05,-4);coll(a,b,S.z0,S.z1,-8,-.05);
     const hx=(a+b)/2+(a<S.x0?.25:-.25),ln=Math.hypot(S.z1-S.z0,-P),th=Math.atan2(-P,S.z1-S.z0);const g=new THREE.BoxGeometry(.07,.07,ln);g.rotateX(th);g.translate(hx,P/2+.95,(S.z0+S.z1)/2);mGeo(railMat,g);
-    const lg=new THREE.BoxGeometry(.04,.2,ln);lg.rotateX(th);lg.translate((a+b)/2+(a<S.x0?.16:-.16),P/2+2.6,(S.z0+S.z1)/2);mGeo(stLight,lg);});
+    for(const z of [33.2,35.2,37])mBox(stLight,.04,.12,1.2,(a+b)/2+(a<S.x0?.17:-.17),P*(z-S.z0)/(S.z1-S.z0)+2.3,z);});
   [[S.x0-.45,S.x0+.05],[S.x1-.05,S.x1+.45]].forEach(([a,b])=>{B(capMat,a,b,S.z0,S.z1+.3,-.05,.16,-4);B(mallGlassMat,a+.2,b-.2,S.z0+.3,S.z1,.16,1.1,0,'wall');B(finMat,a+.15,b-.15,S.z0+.3,S.z1,1.06,1.14);});
   B(capMat,S.x0-.45,S.x1+.45,S.z1,S.z1+.45,-.05,.16,-4);B(mallGlassMat,S.x0,S.x1,S.z1+.1,S.z1+.3,.16,1.1,0,'wall');B(finMat,S.x0,S.x1,S.z1+.12,S.z1+.28,1.06,1.14);
   [[S.x0-.3,S.z0+.3],[S.x1+.3,S.z0+.3],[S.x0-.3,S.z1],[S.x1+.3,S.z1]].forEach(([x,z])=>{mBox(finMat,.22,3.6,.22,x,1.8,z);solids.push({x,z,r:.3});});
@@ -101,6 +122,8 @@ const stLight=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xf4fbff,e
   coll(S.x0-.6,S.x1+.6,S.z0+.2,S.z1+.3,3.4,3.7,true);
   mBox(finMat,S.x1-S.x0+1.2,1.4,.2,(S.x0+S.x1)/2,4.4,S.z0+.3);mQuad(stSignMat,8.6,1.2,(S.x0+S.x1)/2,4.4,S.z0+.19,Math.PI,stUV(512,256,512,128));
   mBox(blackMat,4.4,1.2,.1,(S.x0+S.x1)/2,-1.7,U.hz0+.3);mQuad(stSignMat,4.2,1.05,(S.x0+S.x1)/2,-1.7,U.hz0+.36,0,stUV(512,0,512,128));
+  {const px=S.x0-2.6,pz=S.z0-1.4;mBox(capMat,1,.3,1,px,.15,pz);mBox(finMat,.3,4.1,.3,px,2.2,pz);mBox(blackMat,2.5,.72,.34,px,4.1,pz);
+    [[pz+.175,0],[pz-.175,Math.PI]].forEach(([z,r])=>mQuad(stSignMat,2.4,.6,px,4.1,z,r,stUV(512,256,512,128)));mBox(stLight,2.3,.05,.2,px,3.72,pz);solids.push({x:px,z:pz,r:.45});}
   mergeCity();
   // cut the stairwell out of the street
   {const H=(BOUND*2+160)/2,sh=new THREE.Shape();sh.moveTo(-H,-H);sh.lineTo(H,-H);sh.lineTo(H,H);sh.lineTo(-H,H);sh.lineTo(-H,-H);
@@ -216,6 +239,7 @@ onEv('frame',dt=>{const on=inMatch()&&!game.story&&!(typeof PR!=='undefined'&&PR
   if(s.dwell&&s.left<2.2&&s.left+dt>=2.2&&ME&&Math.abs(ME.pos.x-BT.x)<BT.half+20&&isUnder(ME.pos)){announceSmall('DOORS CLOSING');AU.scale=.5;AU.tone('square',660,660,.18,.06);AU.tone('square',660,660,.18,.06,.3);AU.scale=1;}
   BT.was=st;
   if(!s.dwell&&Math.abs(BT.v)>20&&ME&&isUnder(ME.pos)&&Math.abs(ME.pos.x-BT.x)<60&&Math.random()<dt*4){AU.scale=Math.min(.6,12/Math.abs(ME.pos.x-BT.x+1));AU.noise&&AU.noise(.3,.3,'lowpass',400,200,.6,0);AU.scale=1;}});
+onEv('frame',()=>{const near=Math.abs(BT.v)>.5&&Math.abs(BT.x-18.5)<BT.half+80;stWarn.emissiveIntensity=near?(Math.sin(game.time*11)>0?3.2:.12):.15;});
 onEv('net:btr',e=>{if(Math.abs(e.ph-BT.ph)>.3)BT.ph=e.ph;});
 function btHit(f,sg){f.trainT=game.time+1.2;if(f.invuln>0)return;const side=f.pos.z>=UG.z?1:-1;f.hp-=26*DMG_SCALE*(f.take||1);f.flash=1;f.vel.set(sg*26,9,side*7);f.onGround=false;f.set('fly');f.pos.y+=.1;
   const c=f.chest(new V3());impactFX(f,c,true,false);shake(.6,c);AU.scale=sndAt(c);AU.crash();AU.boom(false);AU.scale=1;
@@ -243,12 +267,20 @@ function camClampY(F,c){let lo=.4,hi=1e9;const p=F.pos;
 /* ---------- bots: take the stairs / escalators when you're on another level ---------- */
 function navWaypoint(f,T){const a=f.pos,b=T.pos,S=UG.st,cx=(S.x0+S.x1)/2;
   if(world.visible){const fu=isUnder(a)||(ugStair(a.x,a.z)&&a.y<-1),tu=isUnder(b)||(ugStair(b.x,b.z)&&b.y<-1);
+    // east end of the hall: ramps + level crossing. lanes: S = south platform side, N = north, T = track
+    const lane=p=>p.z<UG.pS?'S':p.z>UG.pN?'N':'T',X1=UG.xc1+1.4,midS=(UG.hz0+UG.pS)/2,midN=(UG.pN+UG.hz1)/2;
+    const viaCrossing=want=>{const l=lane(a);if(l===want)return want==='S'?[UG.xc0-1.5,Math.min(UG.pS-.8,Math.max(UG.hz0+1,a.z))]:[UG.xc0-1.5,Math.max(UG.pN+.8,Math.min(UG.hz1-1,a.z))];
+      if(a.x<X1-.6)return [X1,l==='S'?Math.min(UG.pS-.8,a.z):l==='N'?Math.max(UG.pN+.8,a.z):a.z];return [X1,want==='S'?midS:midN];};
     if(fu!==tu){if(!fu){if(ugStair(a.x,a.z))return [cx,S.z1+3];if(Math.hypot(a.x-cx,a.z-(S.z0-1.5))<2.4)return [cx,S.z0+2];return [cx,S.z0-1.5];}
       if(ugStair(a.x,a.z)||(ugInHall(a.x,a.z)&&a.z<UG.hz0+2.5&&Math.abs(a.x-cx)<4))return [cx,S.z0-2.5];
       if(!ugInHall(a.x,a.z))return [Math.max(UG.hx0+4,Math.min(UG.hx1-4,a.x)),UG.z];
+      if(a.x>UG.xc0-1&&!(lane(a)==='S'&&a.x<UG.xc0+.5))return viaCrossing('S');
       if(a.y<UG.plat-.5)return [a.x,UG.pS-1.6,Math.abs(a.z-UG.pS)<1.3];
       if(a.z>UG.pN-.2)return [a.x,UG.z];
-      return [cx,UG.hz0+1];}}
+      return [cx,UG.hz0+1];}
+    // both down here but on different sides of the tracks
+    if(fu&&tu&&ugInHall(a.x,a.z)&&ugInHall(b.x,b.z)&&b.y>UG.plat-.5&&lane(b)!=='T'&&lane(a)!==lane(b)){const want=lane(b);
+      if(a.x>UG.xc0-1)return viaCrossing(want);if(a.y<UG.plat-.5)return [a.x,want==='S'?UG.pS-1.6:UG.pN+1.6,Math.abs(a.z-(want==='S'?UG.pS:UG.pN))<1.3];}}
   const m=mallAt(a);if(m&&mallAt(b)===m&&Math.abs(b.y-a.y)>3){const up=b.y>a.y,E=up?m.escUp:m.escDown;const onR=rampAt(a.x,a.z,a.y,.6);
     if(onR&&onR.r.esc)return [E.x,E.z1];const st=up?[E.x,E.z0]:[E.x,E.z0];if(Math.hypot(a.x-st[0],a.z-st[1])<1.4)return [E.x,E.z1];return st;}
   return null;}
