@@ -61,7 +61,7 @@ function applySkinMat(h,M){const k=h.skinMat;if(!k)return;
   if(k==='gold'){[M.main,M.trim].forEach(m=>{m.metalness=1;m.roughness=.16;m.clearcoat=1;});M.main.emissiveIntensity*=.4;}
   else if(k==='chrome'){[M.main,M.trim,M.suit].forEach(m=>{m.metalness=1;m.roughness=.05;m.clearcoat=1;});}
   else if(k==='gloss'){[M.main,M.trim].forEach(m=>{m.metalness=.3;m.roughness=.12;m.clearcoat=1;m.clearcoatRoughness=.05;});}
-  else if(k==='pearl'){[M.main,M.trim].forEach(m=>{m.metalness=.6;m.roughness=.18;m.clearcoat=1;if('sheen' in m){m.sheen=1;}});M.main.emissiveMap=patternTex('stars');M.main.emissive=new THREE.Color(0xd8a8ff);M.main.emissiveIntensity=.6;}}
+  else if(k==='pearl'){[M.main,M.trim].forEach(m=>{m.metalness=.6;m.roughness=.18;m.clearcoat=1;if('sheen' in m){m.sheen=new THREE.Color(0xe8d8ff);}});M.main.emissiveMap=patternTex('stars');M.main.emissive=new THREE.Color(0xd8a8ff);M.main.emissiveIntensity=.6;}}
 /* ---- inventory ---- */
 let INV={own:{},eq:{card:'none',tag:'none',pet:'none',skins:{}}};
 try{const s=JSON.parse(store.get('surge.inv')||'null');if(s&&s.own&&s.eq)INV={own:s.own,eq:Object.assign({card:'none',tag:'none',pet:'none',skins:{}},s.eq)};}catch(e){}
@@ -173,11 +173,11 @@ function renderShop(){$('shPts').textContent='★ '+POINTS.toLocaleString();docu
     else if(cat==='skins'){const s=skinDef(H.id,id)||{suit:H.suit,main:H.mainCol||H.color,trim:H.color,glow:H.accent};pv=`<div class="shsw">${[s.suit,s.main,s.trim,s.glow!=null?s.glow:H.accent].map(c=>`<i style="background:${hexCss(c)}"></i>`).join('')}</div>`;}
     else if(cat==='emotes'||cat==='poses')pv=`<div class="shpet">${(cat==='emotes'?EMOTES:VPOSES)[id].ic}</div>`;
     else pv=`<div class="shpet">${({none:'—',orb:'◆',slime:'●',ghost:'👻',drone:'⌖',meteor:'☄',robocat:'🐱',fox:'🦊',phoenix:'🔥',dragon:'🐉'})[id]}</div>`;
-    d.innerHTML=pv+`<div class="shn">${n}</div><div class="shp">${eq?'EQUIPPED':own?'OWNED':'★ '+p}</div>`;d.onclick=()=>{SH.sel=id;AU.ui();renderShop();};g.appendChild(d);});
+    d.innerHTML=pv+`<div class="shn">${n}${cat==='skins'&&typeof accFor==='function'&&accFor(H.id,id)?' <small style="opacity:.7">+'+accFor(H.id,id).length+' extras</small>':''}</div><div class="shp">${eq?'EQUIPPED':own?'OWNED':'★ '+p}</div>`;d.onclick=()=>{SH.sel=id;AU.ui();renderShop();};g.appendChild(d);});
   const sel=SH.sel,own=owns(shopKey(cat,sel,H.id)),eq=isEq(cat,sel,H.id),price=shopPrice(cat,sel,H.id);const b=$('shBuy');
   b.textContent=eq?'EQUIPPED':own?'EQUIP':POINTS>=price?`BUY · ★ ${price}`:`NEED ★ ${price}`;b.disabled=eq||(!own&&POINTS<price);
   const nm=(cat==='emotes'?EMOTES[sel].n:cat==='poses'?VPOSES[sel].n:cat==='cards'?CARDS[sel].n:cat==='tags'?TAGS[sel].n:cat==='pets'?PETS[sel].n:(skinList(H.id).find(x=>x[0]===sel)||[0,''])[1]);
-  $('shName').textContent=(cat==='skins'?H.name+' · ':'')+nm;
+  $('shName').textContent=(cat==='skins'?H.name+' · ':'')+nm+(cat==='skins'&&typeof accLabel==='function'&&accLabel(H.id,sel)?'  +  '+accLabel(H.id,sel):'');
   $('shBig').innerHTML=cat==='cards'?`<img src="${drawCard(sel,myName())}" alt=""><div class="mdnote">Enemies you eliminate see this card. It also shows in lobbies and on the results screen when you win.</div>`:
     cat==='tags'?`<div class="shtag big">${tagName({cos:{tag:sel}},myName())}</div><div class="mdnote">Your name shows in this style above your fighter, in the kill feed and in lobbies.</div>`:'';
   if(cat==='skins'||cat==='pets'||cat==='emotes'||cat==='poses')shopShow3D();else shopClear();}

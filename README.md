@@ -157,12 +157,20 @@ js/
                       A step is [pose, secs, fx] or {p, d, fx, fxc, on, tk, mv, spin, face}; effects helpers are sg*()
     overdrive.js      OVERDRIVE mode: arena rules with every cooldown off (specials, alt specials, extra moves, dash, climb,
                       attack lockouts, any per-hero …CD timer) and the ultimate always charged
+    emotes2.js        15 more emotes plus 6 TAUNTS (finish one untouched for +8 ult charge), a free SIGNATURE emote (your
+                      fighter's own select-screen pose), a paged B wheel (B = next page, then quick chat), bots emote after KOs
+    skinacc.js        SKIN ACCESSORIES: every shop skin adds its own themed accessories (crowns, halos, wings, tails, tendrils,
+                      orbiting orbs/shards/stars, flame crests, top hats, skull masks...) on top of its colours; ACC_SKIN maps
+                      each fighter's two skins, ACC_U the universal ones; the shop lists them next to the skin name.
+                      Shared skins other than Gilded / Obsidian / Chrome are per-fighter: colours blend with the fighter's own and
+                      the accessories are a unique combination per fighter from that skin's ACC_POOL
     perf.js           performance: dynamic resolution (drops/raises render scale from the measured frame rate, then bloom
                       and shadow size as a last resort), post-processing follows the render scale, whole-fighter culling
                       (off-screen / past the fog) and small-detail distance culling via render layers (raycasts unaffected)
     voice.js          voice chat for online rooms (PeerJS audio calls)
     meta.js           PROGRESS screen: challenges (CH_POOL), season pass (SEASON), skills (SKILLS)
-  fighters/balance.js BALANCE table (pow = damage scale, specCD) from a 1,892-duel bot round-robin; loaded after every kit
+  fighters/balance.js BALANCE table (pow = damage dealt, take = damage received, specCD) from bot round-robins: the top tier
+                      nerfed, the bottom tier buffed; loaded after every kit
   main.js             starts the game (always loaded last)
 tools/bundle.py       optional: packs everything back into one HTML file
 ```
